@@ -240,6 +240,46 @@
       "optional": true,
       "type": "per-sample"
     },
+    "sequali-raw-report": {
+      "filepath": "{{ alias }}.raw.sequali.html",
+      "title": "Sequali report of the input reads",
+      "description": "Sequali QC report of the input reads. Only generated for `--fastq` input with `--sequali`.",
+      "mime-type": "text/html",
+      "optional": true,
+      "type": "per-sample"
+    },
+    "sequali-raw-json": {
+      "filepath": "{{ alias }}.raw.sequali.json",
+      "title": "Sequali metrics of the input reads",
+      "description": "Sequali QC metrics of the input reads, in JSON format. Only generated for `--fastq` input with `--sequali`.",
+      "mime-type": "application/json",
+      "optional": true,
+      "type": "per-sample"
+    },
+    "cutadapt-report": {
+      "filepath": "{{ alias }}.cutadapt.txt",
+      "title": "Cutadapt report",
+      "description": "Summary of the adapter trimming done by Cutadapt. Only generated for `--fastq` input with `--cutadapt`.",
+      "mime-type": "text/plain",
+      "optional": true,
+      "type": "per-sample"
+    },
+    "sequali-trimmed-report": {
+      "filepath": "{{ alias }}.trimmed.sequali.html",
+      "title": "Sequali report of the trimmed reads",
+      "description": "Sequali QC report of the reads after Cutadapt trimming. Only generated for `--fastq` input with `--cutadapt` and `--sequali`.",
+      "mime-type": "text/html",
+      "optional": true,
+      "type": "per-sample"
+    },
+    "sequali-trimmed-json": {
+      "filepath": "{{ alias }}.trimmed.sequali.json",
+      "title": "Sequali metrics of the trimmed reads",
+      "description": "Sequali QC metrics of the trimmed reads, in JSON format. Only generated for `--fastq` input with `--cutadapt` and `--sequali`.",
+      "mime-type": "application/json",
+      "optional": true,
+      "type": "per-sample"
+    },
     "reference-fai-index": {
       "filepath": "{{ ref }}.fai",
       "title": "FAI index of the reference FASTA file",

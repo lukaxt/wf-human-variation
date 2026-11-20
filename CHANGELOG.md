@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `--fastq` input: FASTQ files (a single file or a folder for a single sample) can be provided instead of `--bam`. Reads are aligned to the reference with minimap2 before the analysis. Not compatible with `--mod`; `--override_basecaller_cfg` (or `--clair3_model_path`) is needed for small variant calling.
+- Optional `--cutadapt` (with `--cutadapt_args`) adapter/primer trimming and `--sequali` read QC reports for `--fastq` input. These need container images to be set in `base.config` (`cutadapt_image`, `sequali_image`).
+### Changed
+- `--bam` is no longer required by the schema; exactly one of `--bam` or `--fastq` must be provided (checked at start-up).
+
 ## [v2.8.1]
 This patch release of wf-human-variation adds automatic model selection for data basecalled by the v6.0.0 HAC model. 
 Users of v2.8.0 do not need to adopt this release unless they have chosen to use Dorado with v6 models.

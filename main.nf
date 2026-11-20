@@ -17,6 +17,8 @@ include { cnv as cnv_qdnaseq } from './workflows/wf-human-cnv-qdnaseq'
 
 include { partners } from './workflows/partners'
 
+include { fastq_input } from './workflows/wf-human-fastq'
+
 include {
     mosdepth as mosdepth_input;
     mosdepth as mosdepth_downsampled;
@@ -193,6 +195,44 @@ workflow {
     // Trigger the SNP workflow based on a range of different conditions:
     def run_snp = params.snp || run_haplotagging || (params.cnv && !params.use_qdnaseq)
 
+    // Check the input type: either aligned/unaligned BAM (--bam) or FASTQ (--fastq).
+    if (params.bam && params.fastq) {
+        log.error (colors.red + "Please provide either --bam or --fastq, not both." + colors.reset)
+        can_start = false
+    }
+    if (!params.bam && !params.fastq) {
+        log.error (colors.red + "No input provided. Please provide reads with --bam or --fastq." + colors.reset)
+        can_start = false
+    }
+    // Preprocessing options only act on the FASTQ route.
+    if (!params.fastq && (params.cutadapt || params.sequali)) {
+        log.error (colors.red + "--cutadapt and --sequali can only be used with --fastq input." + colors.reset)
+        can_start = false
+    }
+    if (params.cutadapt && !params.cutadapt_args) {
+        log.error (colors.red + "--cutadapt requires the adapters and options to use to be given with --cutadapt_args, e.g. --cutadapt_args \"-g ADAPTER --revcomp -m 200\"." + colors.reset)
+        can_start = false
+    }
+    if (params.cutadapt && !params.wf.cutadapt_image) {
+        log.error (colors.red + "--cutadapt requires a container image, which is not set. Set `params.wf.cutadapt_image` in base.config (or override the container of the `cutadapt` label in your own config)." + colors.reset)
+        can_start = false
+    }
+    if (params.sequali && !params.wf.sequali_image) {
+        log.error (colors.red + "--sequali requires a container image, which is not set. Set `params.wf.sequali_image` in base.config (or override the container of the `sequali` label in your own config)." + colors.reset)
+        can_start = false
+    }
+    if (params.fastq) {
+        // FASTQ files do not carry the information that is read from the BAM header/tags.
+        if (params.mod) {
+            log.error (colors.red + "Modified base calling (--mod) requires the MM/ML tags of a BAM input and is not available with --fastq." + colors.reset)
+            can_start = false
+        }
+        if (run_snp && !params.override_basecaller_cfg && !params.clair3_model_path) {
+            log.error (colors.red + "The basecall model cannot be read from FASTQ input. Provide it with --override_basecaller_cfg (or a Clair3 model with --clair3_model_path)." + colors.reset)
+            can_start = false
+        }
+    }
+
     reference = prepare_reference([
         "input_ref": params.ref,
         "output_cache": true,
@@ -222,13 +262,23 @@ workflow {
 
     Pinguscript.ping_start(nextflow, workflow, params)
 
-    // Determine if (re)alignment is required for input BAM
-    bam_channel = ingress(
-        ref,
-        ref_index,
-        params.bam,
-        ingress_ext,
-    )
+    if (params.fastq) {
+        // FASTQ input: optional QC/trimming, then alignment.
+        // Emits the same [xam, xai, meta] channel as `ingress`.
+        fastq_results = fastq_input(ref, ingress_ext)
+        bam_channel = fastq_results.bam_channel
+        preprocess_reports = fastq_results.preprocess_reports
+    }
+    else {
+        // Determine if (re)alignment is required for input BAM
+        bam_channel = ingress(
+            ref,
+            ref_index,
+            params.bam,
+            ingress_ext,
+        )
+        preprocess_reports = Channel.empty()
+    }
 
     // enforce_genome_build determines if getGenome should be run
     //   and can be used later to determine if a genome build was enforced
@@ -1030,7 +1080,8 @@ workflow {
             bed_summary.flatten(),
             coverage_bed_summary.flatten(),
             hap_check.flatten(),
-            igv_out.flatten()
+            igv_out.flatten(),
+            preprocess_reports.flatten()
         )
         | filter{it.name != 'OPTIONAL_FILE'}
     )

@@ -155,13 +155,20 @@
                     "type": "string",
                     "format": "path",
                     "description": "BAM or unaligned BAM (uBAM) files for the sample to use in the analysis.",
-                    "help_text": "This accepts one of three cases: (i) the path to a single BAM file; (ii) the path to a folder containing BAM files; (iii) the path to a MinKNOW experiment folder containing sub-folders for each sample in the experiment. For cases (i) and (ii) an optional sample name can be supplied with `--sample_name`. For case (iii), a sample name must be provided to select the sample for analysis from the experiment folder.",
+                    "help_text": "This accepts one of three cases: (i) the path to a single BAM file; (ii) the path to a folder containing BAM files; (iii) the path to a MinKNOW experiment folder containing sub-folders for each sample in the experiment. For cases (i) and (ii) an optional sample name can be supplied with `--sample_name`. For case (iii), a sample name must be provided to select the sample for analysis from the experiment folder. Provide either `--bam` or `--fastq`, not both.",
                     "overrides": {
                         "minknow": {
                             "hint": "bamOutputDirectory",
                             "hidden": true
                         }
                     }
+                },
+                "fastq": {
+                    "title": "Input: FASTQ file",
+                    "type": "string",
+                    "format": "path",
+                    "description": "FASTQ files for the sample to use in the analysis, as an alternative to `--bam`.",
+                    "help_text": "This accepts the path to a single FASTQ file (.fastq, .fq, optionally gzipped) or to a folder containing FASTQ files for a single sample. The reads are aligned to the reference with minimap2 before analysis. A sample name can be supplied with `--sample_name`. Because FASTQ files do not carry the basecaller model or modified base tags, `--override_basecaller_cfg` (or `--clair3_model_path`) is needed for small variant calling and `--mod` is not available. Provide either `--bam` or `--fastq`, not both."
                 },
                 "ref": {
                     "title": "Reference file",
@@ -316,8 +323,7 @@
                 }
             },
             "required": [
-                "ref",
-                "bam"
+                "ref"
             ]
         },
         "sv_options": {
@@ -713,6 +719,31 @@
                 }
             }
         },
+        "preprocessing_options": {
+            "title": "FASTQ preprocessing options",
+            "type": "object",
+            "fa_icon": "fas fa-broom",
+            "description": "Optional preprocessing of the reads. These options can only be used with `--fastq`.",
+            "properties": {
+                "sequali": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Create Sequali QC reports of the reads.",
+                    "help_text": "If selected, a [Sequali](https://github.com/rhpvorderman/sequali) report (HTML and JSON) is created for the input reads, and again for the trimmed reads if `--cutadapt` is also selected."
+                },
+                "cutadapt": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Trim adapters and/or primers from the reads with Cutadapt.",
+                    "help_text": "If selected, the reads are processed with [Cutadapt](https://cutadapt.readthedocs.io/) before alignment. The adapters and all other Cutadapt options must be provided with `--cutadapt_args`."
+                },
+                "cutadapt_args": {
+                    "type": "string",
+                    "description": "Command line arguments to pass to Cutadapt.",
+                    "help_text": "Required with `--cutadapt`. The arguments are passed directly to Cutadapt, for example `--cutadapt_args=\"-g ADAPTER5 -a ADAPTER3 --revcomp -m 200\"`. Threads and input/output files are set by the workflow."
+                }
+            }
+        },
         "multiprocessing_options": {
             "title": "Multiprocessing Options",
             "type": "object",
@@ -826,6 +857,9 @@
         },
         {
             "$ref": "#/definitions/sv_benchmark_options"
+        },
+        {
+            "$ref": "#/definitions/preprocessing_options"
         },
         {
             "$ref": "#/definitions/multiprocessing_options"

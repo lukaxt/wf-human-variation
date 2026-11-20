@@ -15,6 +15,7 @@
 |--------------------------|------|-------------|------|---------|
 | sample_name | string | Sample name to be displayed in workflow outputs. | When providing a MinKNOW experiment folder, the sample name must match one of the sample sub-folders in the input folder to specify which sample to analyse. |  |
 | bam | string | BAM or unaligned BAM (uBAM) files for the sample to use in the analysis. | This accepts one of three cases: (i) the path to a single BAM file; (ii) the path to a folder containing BAM files; (iii) the path to a MinKNOW experiment folder containing sub-folders for each sample in the experiment. For cases (i) and (ii) an optional sample name can be supplied with `--sample_name`. For case (iii), a sample name must be provided to select the sample for analysis from the experiment folder. |  |
+| fastq | string | FASTQ files for the sample to use in the analysis, as an alternative to `--bam`. | This accepts the path to a single FASTQ file (.fastq, .fq, optionally gzipped) or to a folder containing FASTQ files for a single sample. The reads are aligned to the reference with minimap2 before analysis. A sample name can be supplied with `--sample_name`. Because FASTQ files do not carry the basecaller model or modified base tags, `--override_basecaller_cfg` (or `--clair3_model_path`) is needed for small variant calling and `--mod` is not available. Provide either `--bam` or `--fastq`, not both. |  |
 | ref | string | Path to a reference FASTA file. | Reference against which to compare reads for variant calling. |  |
 | bam_min_coverage | number | Minimum read coverage required to run analysis. |  | 20 |
 | bed | string | An optional BED file enumerating regions to process for variant calling. If a fourth column is present, this will be used to generate coverage metrics for the provided regions. |  |  |
@@ -64,6 +65,17 @@
 | override_basecaller_cfg | string | Name of the model to use for selecting a small variant calling model. | The workflow will attempt to find the basecaller model from the headers of your input data, providing a value for this option will override the model found in the data. If the model cannot be found in the header, it must be provided with this option as the basecaller model is required for small variant calling. The basecaller model is used to automatically select the appropriate small variant calling model. The model list shows all models that are compatible for small variant calling with this workflow. You should select 'custom' to override the basecaller_cfg with clair3_model_path. |  |
 | tr_bed | string | Input BED file containing tandem repeat annotations for the reference genome. | Providing a tandem repeat BED can improve calling in repetitive regions. The workflow will attempt to select an appropriate hg19 or hg38 TR BED depending on the genome detected, but this can be overridden with a custom TR BED with this parameter. |  |
 | alignment_report_coverage_threshold | number | If a BED file is provided to the workflow, the "Regions below target coverage" section in the alignment report tabulates BED regions with mean coverage below this threshold. | This parameter is used to identify target regions where the mean coverage falls below a specified threshold | 20 |
+
+
+### FASTQ preprocessing options
+
+Optional preprocessing of the reads. These options can only be used with `--fastq`.
+
+| Nextflow parameter name  | Type | Description | Help | Default |
+|--------------------------|------|-------------|------|---------|
+| sequali | boolean | Create Sequali QC reports of the reads. | If selected, a [Sequali](https://github.com/rhpvorderman/sequali) report (HTML and JSON) is created for the input reads, and again for the trimmed reads if `--cutadapt` is also selected. | False |
+| cutadapt | boolean | Trim adapters and/or primers from the reads with Cutadapt. | If selected, the reads are processed with [Cutadapt](https://cutadapt.readthedocs.io/) before alignment. The adapters and all other Cutadapt options must be provided with `--cutadapt_args`. | False |
+| cutadapt_args | string | Command line arguments to pass to Cutadapt. | Required with `--cutadapt`. The arguments are passed directly to Cutadapt, for example `--cutadapt_args="-g ADAPTER5 -a ADAPTER3 --revcomp -m 200"`. Threads and input/output files are set by the workflow. |  |
 
 
 ### Multiprocessing Options
