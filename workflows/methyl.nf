@@ -121,7 +121,7 @@ process modkit_tobigwig {
     output:
         tuple val(meta), val(group), val(mod), path("${meta.alias}.wf_mods.*.bw")
     publishDir \
-        path: "${params.out_dir}",
+        path: "${params.outdir}/${params.sample_name}/04_mod",
         mode: 'copy'
 
     script:

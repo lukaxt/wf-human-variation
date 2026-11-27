@@ -5,10 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+> The multi-sample changes (output layout, `--outdir`, `run_samples.sh`, comparison report) are experimental: they have not yet been run end to end with Nextflow, including 23.10.0.
+
 ### Added
 - `--fastq` input: FASTQ files (a single file or a folder for a single sample) can be provided instead of `--bam`. Reads are aligned to the reference with minimap2 before the analysis. Not compatible with `--mod`; `--override_basecaller_cfg` (or `--clair3_model_path`) is needed for small variant calling.
 - Optional `--cutadapt` (with `--cutadapt_args`) adapter/primer trimming and `--sequali` read QC reports for `--fastq` input. These need container images to be set in `base.config` (`cutadapt_image`, `sequali_image`).
+- `run_samples.sh`: runs the workflow once per sample from a sample sheet (`sample,bam` / `sample,fastq` CSV), optionally in parallel, and then builds a ClinVar comparison report.
+- `bin/workflow_glue/report_clinvar_compare.py`: standalone (Python standard library only) comparison report of the ClinVar-annotated SNPs of several samples, built from the per-sample output folders.
 ### Changed
+- **Breaking:** outputs are written to `<outdir>/<sample_name>/<stage>/` (`00_preprocessing`, `01_alignment`, `02_snp`, `03_sv`, `04_mod`, `05_cnv`, `06_str`, `07_integrations`); `igv.json`, `params.json`, the stats JSON and the `execution/` reports are at the top of the sample folder. IGV entries are relative to the sample folder. `output_definition.json` is updated accordingly.
+- **Breaking:** `--out_dir` is renamed `--outdir`, and `--sample_name` is now required (it names the sample folder).
 - `--bam` is no longer required by the schema; exactly one of `--bam` or `--fastq` must be provided (checked at start-up).
 
 ## [v2.8.1]

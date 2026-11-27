@@ -270,7 +270,7 @@ Some of the sub-workflows in wf-human-variation are restricted to certain genome
 
 | Nextflow parameter name  | Type | Description | Help | Default |
 |--------------------------|------|-------------|------|---------|
-| sample_name | string | Sample name to be displayed in workflow outputs. | When providing a MinKNOW experiment folder, the sample name must match one of the sample sub-folders in the input folder to specify which sample to analyse. |  |
+| sample_name | string | Sample name. Required: names the sample's output folder and is shown in the outputs. | Use only letters, digits, '.', '_' and '-'. When providing a MinKNOW experiment folder, the sample name must match one of the sample sub-folders in the input folder to specify which sample to analyse. |  |
 | bam | string | BAM or unaligned BAM (uBAM) files for the sample to use in the analysis. | This accepts one of three cases: (i) the path to a single BAM file; (ii) the path to a folder containing BAM files; (iii) the path to a MinKNOW experiment folder containing sub-folders for each sample in the experiment. For cases (i) and (ii) an optional sample name can be supplied with `--sample_name`. For case (iii), a sample name must be provided to select the sample for analysis from the experiment folder. |  |
 | ref | string | Path to a reference FASTA file. | Reference against which to compare reads for variant calling. |  |
 | bam_min_coverage | number | Minimum read coverage required to run analysis. |  | 20 |
@@ -280,7 +280,7 @@ Some of the sub-workflows in wf-human-variation are restricted to certain genome
 | phased | boolean | Perform phasing. | This option enables phasing of SV, SNP and modifications, depending on which sub-workflow has been chosen; see [README](README.md#9-phasing-variants) for more details. | False |
 | include_all_ctgs | boolean | Call for variants on all sequences in the reference, otherwise small and structural variants will only be called on chr{1..22,X,Y,MT}. | Enabling this option will call for variants on all contigs of the input reference sequence. Typically this option is not required as standard human reference sequences contain decoy and unplaced contigs that are usually omitted for the purpose of variant calling. This option might be useful for non-standard reference sequence databases. | False |
 | igv | boolean | Visualize outputs in the EPI2ME IGV visualizer. | Enabling this option will visualize the alignments and VCF files in the EPI2ME desktop app IGV visualizer. | False |
-| out_dir | string | Directory for output of all workflow results. |  | output |
+| outdir | string | Directory for output of all workflow results. | Each sample is written to its own sub-folder, `<outdir>/<sample_name>/`, with the results of each stage in numbered folders (`00_preprocessing`, `01_alignment`, `02_snp`, `03_sv`, `04_mod`, `05_cnv`, `06_str`, `07_integrations`). | output |
 | partner | string | Prepare outputs for tertiary analyses with partners (geneyx or fabric). |  |  |
 
 

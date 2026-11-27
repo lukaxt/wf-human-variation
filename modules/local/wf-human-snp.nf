@@ -679,7 +679,7 @@ process hap {
 process output_snp {
     // publish inputs to output directory
     label "wf_human_snp"
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*"
+    publishDir "${params.outdir}/${params.sample_name}/02_snp", mode: 'copy', pattern: "*"
     input:
         file fname
     output:

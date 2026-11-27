@@ -83,6 +83,12 @@ include {
 
 // entrypoint workflow
 WorkflowMain.initialise(workflow, params, log)
+// Tag every file of a channel with the stage folder it is published to.
+// Layout: <outdir>/<sample_name>/<stage>/ ("" = the sample folder itself).
+def to_stage(channel, String stage_dir) {
+    return channel.map { f -> [stage_dir, f] }
+}
+
 workflow {
 
     Map colors = NfcoreTemplate.logColours(params.monochrome_logs)
@@ -194,6 +200,16 @@ workflow {
 
     // Trigger the SNP workflow based on a range of different conditions:
     def run_snp = params.snp || run_haplotagging || (params.cnv && !params.use_qdnaseq)
+
+    // Outputs are written to <outdir>/<sample_name>/, so the sample needs a name.
+    if (!params.sample_name) {
+        log.error (colors.red + "--sample_name is required: it names the output folder of the sample (<outdir>/<sample_name>/)." + colors.reset)
+        can_start = false
+    }
+    else if (!(params.sample_name.toString() ==~ /[A-Za-z0-9][A-Za-z0-9._-]*/)) {
+        log.error (colors.red + "--sample_name '${params.sample_name}' is not valid: use only letters, digits, '.', '_' and '-' (it is used as a folder name)." + colors.reset)
+        can_start = false
+    }
 
     // Check the input type: either aligned/unaligned BAM (--bam) or FASTQ (--fastq).
     if (params.bam && params.fastq) {
@@ -1018,9 +1034,9 @@ workflow {
             | map {
                 fasta, fai, cache, path_env, gzref, gzfai, gzi ->
                 if (gzref){
-                    [gzref, gzfai, gzi]
+                    ["01_alignment", [gzref, gzfai, gzi]]
                 } else {
-                    [fasta, fai]
+                    ["01_alignment", [fasta, fai]]
                 }
             }
             | mix(
@@ -1028,30 +1044,32 @@ workflow {
                 // or alignment carried out - if neither then fall back to the original
                 // unchanged BAM
                 (run_haplotagging 
-                    ? clair_vcf.haplotagged_xam | map { xam, xai, meta -> [xam, xai] } 
+                    ? clair_vcf.haplotagged_xam | map { xam, xai, meta -> ["02_snp", [xam, xai]] } 
                     : bam_channel | map { 
-                        xam, xai, meta -> [
+                        xam, xai, meta -> ["01_alignment", [
                             meta.to_align ? xam : file(meta.src_xam),
                             meta.to_align || !meta.src_xai ? xai : file(meta.src_xai)
-                        ] 
+                        ]]
                     }
                 ),
-                snp_vcf | map { meta, vcf, tbi -> [vcf, tbi] },
-                sv_vcf | map { meta, vcf, tbi -> [vcf, tbi] },
-                str_vcf | map { meta, vcf, tbi -> [vcf, tbi] },
-                cnv_vcf | map { meta, vcf, tbi -> [vcf, tbi] },
-                mod_igv,
+                snp_vcf | map { meta, vcf, tbi -> ["02_snp", [vcf, tbi]] },
+                sv_vcf | map { meta, vcf, tbi -> ["03_sv", [vcf, tbi]] },
+                str_vcf | map { meta, vcf, tbi -> ["06_str", [vcf, tbi]] },
+                cnv_vcf | map { meta, vcf, tbi -> ["05_cnv", [vcf, tbi]] },
+                mod_igv | map { f -> ["04_mod", f] },
             )
             | igv
     } else {
         igv_out = Channel.empty()
     }
 
-    publish_artifact(
+    // Files published directly by this block, grouped by stage folder.
+    // (Variant calling, SV, CNV, STR, methylation outputs are published by their own
+    // output_* processes into 02_snp, 03_sv, 04_mod, 05_cnv, 06_str.)
+    alignment_outputs = bam_channel
         // emit bams with the "to_align" meta tag
         // but only if haplotagging is not on
         // drop meta which otherwise creates a spurious input.1 file
-        bam_channel
         | filter( { it[2].to_align && !run_haplotagging} )
         | map { xam, xai, meta -> [xam, xai] }
         // Emit fasta or fai if they were changed from the input
@@ -1073,17 +1091,23 @@ workflow {
             mosdepth_stats.map{ meta, bed, dist, threshold -> [bed, dist, threshold]}.flatten(),
             mosdepth_summary.flatten(),
             mosdepth_perbase.flatten(),
-            mod_bedmethyl.flatten(),
             report_pass.flatten(),
             report_fail.flatten(),
-            final_json.flatten(),
             bed_summary.flatten(),
             coverage_bed_summary.flatten(),
-            hap_check.flatten(),
-            igv_out.flatten(),
-            preprocess_reports.flatten()
+            hap_check.flatten()
         )
-        | filter{it.name != 'OPTIONAL_FILE'}
+
+    publish_artifact(
+        to_stage(preprocess_reports.flatten(), "00_preprocessing")
+        | mix(
+            to_stage(alignment_outputs, "01_alignment"),
+            to_stage(mod_bedmethyl.flatten(), "04_mod"),
+            // stats JSON and IGV configuration sit at the top of the sample folder
+            to_stage(final_json.flatten(), ""),
+            to_stage(igv_out.flatten(), "")
+        )
+        | filter{ stage, f -> f.name != 'OPTIONAL_FILE' }
     )
 
 }

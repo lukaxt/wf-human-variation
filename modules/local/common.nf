@@ -118,11 +118,14 @@ process readStats {
 // This is the only way to publish files from a workflow whilst
 // decoupling the publish from the process steps.
 process publish_artifact {
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*"
+    // Each file arrives with the name of the stage folder it belongs in (e.g. "01_alignment"),
+    // and is published to <outdir>/<sample_name>/<stage>/ (or the sample folder itself for "").
+    publishDir path: { stage ? "${params.outdir}/${params.sample_name}/${stage}" : "${params.outdir}/${params.sample_name}" },
+        mode: 'copy', pattern: "*"
     input:
-        file fname
+        tuple val(stage), path(fname)
     output:
-        file fname
+        tuple val(stage), path(fname)
     script:
     """
     echo "Writing output files"
@@ -468,7 +471,7 @@ process annotate_vcf {
 }
 
 process sift_clinvar_vcf {
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*clinvar.vcf*"
+    publishDir "${params.outdir}/${params.sample_name}/02_snp", mode: 'copy', pattern: "*clinvar.vcf*"
     label "snpeff_annotation"
     cpus 1
     memory 3.GB
@@ -612,7 +615,7 @@ process combine_metrics_json {
 // decoupling the publish from the process steps.
 process output_cnv {
     // publish inputs to output directory
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*"
+    publishDir "${params.outdir}/${params.sample_name}/05_cnv", mode: 'copy', pattern: "*"
     input:
         path fname
     output:

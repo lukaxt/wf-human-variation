@@ -207,7 +207,7 @@ process getVersions {
 process output_str {
     // publish inputs to output directory
     label "wf_human_str"
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*"
+    publishDir "${params.outdir}/${params.sample_name}/06_str", mode: 'copy', pattern: "*"
     input:
         path fname
     output:
